@@ -1,0 +1,4 @@
+section { padding: 24px; }
+.acoes { display: flex; gap: 12px; margin-bottom: 20px; }
+.tabela { overflow-x: auto; }
+th, td { padding: 12px; text-align: left; }

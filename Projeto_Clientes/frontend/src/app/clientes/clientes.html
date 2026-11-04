@@ -1,0 +1,24 @@
+<section>
+  <h2>Lista de clientes</h2>
+  <div class="acoes">
+    <a href="cadastro" class="btn btn-success">Cadastrar cliente</a>
+    <button type="button" class="btn btn-dark" (click)="carregar()" [disabled]="carregando()">Atualizar lista</button>
+  </div>
+  <p *ngIf="carregando()" role="status">Carregando clientes...</p>
+  <p *ngIf="mensagem()" class="alert alert-danger" role="alert">{{ mensagem() }}</p>
+  <p *ngIf="!carregando() && !mensagem() && lista().length === 0" role="status">Nenhum cliente cadastrado.</p>
+  <div class="tabela" *ngIf="!carregando() && !mensagem() && lista().length > 0">
+    <table class="table table-striped">
+      <caption>{{ lista().length }} cliente(s) cadastrado(s)</caption>
+      <thead><tr>
+        <th scope="col">Código</th><th scope="col">Nome</th><th scope="col">E-mail</th>
+        <th scope="col">Telefone</th><th scope="col">Documento</th><th scope="col">Endereço</th><th scope="col">Situação</th>
+      </tr></thead>
+      <tbody><tr *ngFor="let cliente of lista()">
+        <td>{{ cliente.codigo }}</td><td>{{ cliente.nome }}</td><td>{{ cliente.email }}</td>
+        <td>{{ cliente.telefone }}</td><td>{{ cliente.documento }}</td><td>{{ cliente.logradouro }}</td>
+        <td>{{ cliente.ativo === 1 ? 'Ativo' : 'Inativo' }}</td>
+      </tr></tbody>
+    </table>
+  </div>
+</section>
