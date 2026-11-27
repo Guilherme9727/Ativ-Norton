@@ -1,0 +1,75 @@
+<section class="container page-section">
+<h1>Minha conta</h1>
+@if (!loja.estaAutenticado()) { <p>Entre para acessar seus dados e pedidos.</p><a routerLink="/login" class="btn btn-primary">Entrar</a> }
+@else {
+<nav class="d-flex flex-wrap gap-2 mb-4" aria-label="Minha conta">
+<button class="btn btn-outline-dark" (click)="abrir('conta')" [disabled]="busy()">Meus dados</button>
+<button class="btn btn-outline-dark" (click)="abrir('pedidos')" [disabled]="busy()">{{ perfil()?.admin ? 'Pedidos' : 'Meus pedidos' }}</button>
+@if(perfil()?.admin){<button class="btn btn-outline-dark" (click)="abrir('produtos')" [disabled]="busy()">Produtos</button><button class="btn btn-outline-dark" (click)="abrir('clientes')" [disabled]="busy()">Clientes</button>}
+<button class="btn btn-outline-secondary" (click)="loja.sair()">Sair</button></nav>
+@if(error()){<p class="alert alert-danger" role="alert">{{error()}}</p>}
+@if(message()){<p class="alert alert-success" role="status">{{message()}}</p>}
+@if(busy()){<p role="status">Aguarde…</p>}
+@if(tab==='conta' && perfil();as c){
+<h2>Meus dados</h2><p>{{c.name}} · {{c.email}}</p>
+<div class="d-flex gap-2 mb-4"><button class="btn btn-primary" (click)="editarCliente(c)">Editar cadastro</button><button class="btn btn-outline-danger" (click)="excluirCliente(c)" [disabled]="busy()">Excluir minha conta</button></div>
+<form #senhaForm="ngForm" (ngSubmit)="trocarSenha()" class="border rounded p-3 mb-4" style="max-width:600px">
+<h3>Alterar senha</h3><label class="form-label" for="atual">Senha atual</label><input id="atual" class="form-control mb-2" type="password" name="current" [(ngModel)]="currentPassword" autocomplete="current-password" required>
+<label class="form-label" for="nova">Nova senha</label><input id="nova" class="form-control mb-2" type="password" name="new" [(ngModel)]="password" minlength="8" autocomplete="new-password" required>
+<label class="form-label" for="confirmar">Confirmar nova senha</label><input id="confirmar" class="form-control mb-3" type="password" name="confirm" [(ngModel)]="confirmPassword" minlength="8" autocomplete="new-password" required>
+<button class="btn btn-primary" [disabled]="senhaForm.invalid || busy()">Salvar senha</button></form>
+}
+@if(tab==='clientes'){
+<h2>Clientes</h2><button class="btn btn-primary mb-3" (click)="novoCadastro()">Cadastrar cliente</button>
+<div class="table-responsive"><table class="table"><thead><tr><th>Código</th><th>Nome</th><th>E-mail</th><th>Ações</th></tr></thead><tbody>
+@for(c of clientes();track c.id){<tr><td>{{c.id}}</td><td>{{c.name}}</td><td>{{c.email}}</td><td><button class="btn btn-sm btn-outline-dark me-2" (click)="editarCliente(c)">Editar</button><button class="btn btn-sm btn-outline-danger" (click)="excluirCliente(c)" [disabled]="busy()">Excluir</button></td></tr>}
+</tbody></table></div>}
+@if(editCliente;as c){
+<form #cf="ngForm" (ngSubmit)="salvarCliente()" class="border rounded p-3 mb-4" style="max-width:650px"><h3>{{novoCliente?'Cadastrar cliente':'Editar cadastro'}}</h3>
+<label for="nome" class="form-label">Nome completo</label><input id="nome" class="form-control mb-2" name="nome" [(ngModel)]="c.name" required minlength="3" maxlength="80">
+<label for="email" class="form-label">E-mail</label><input id="email" class="form-control mb-2" name="email" type="email" [(ngModel)]="c.email" required email maxlength="160">
+<label for="cpf" class="form-label">CPF</label><input id="cpf" class="form-control mb-3" name="cpf" [(ngModel)]="c.cpf" required maxlength="14">
+@if(novoCliente){<label for="senhaCliente" class="form-label">Senha inicial</label><input id="senhaCliente" class="form-control mb-3" type="password" name="senhaCliente" [(ngModel)]="senhaCliente" minlength="8" required autocomplete="new-password">}
+<p>Ao editar sua própria conta, entre novamente para atualizar a sessão.</p><button class="btn btn-primary me-2" [disabled]="cf.invalid || busy()">Salvar cadastro</button><button type="button" class="btn btn-outline-secondary" (click)="editCliente=null">Fechar</button></form>}
+@if(tab==='produtos'){
+<h2>Produtos</h2><button class="btn btn-primary mb-3" (click)="produto()">Novo produto</button>
+<div class="table-responsive"><table class="table"><thead><tr><th>Código</th><th>Nome</th><th>Preço</th><th>Estoque</th><th>Ações</th></tr></thead><tbody>
+@for(p of produtos();track p.id){<tr><td>{{p.id}}</td><td>{{p.name}}</td><td>{{p.price/100|currency:'BRL'}}</td><td>{{p.stock}}</td><td><button class="btn btn-sm btn-outline-dark me-2" (click)="produto(p)">Editar</button><button class="btn btn-sm btn-outline-danger" [disabled]="busy()" (click)="excluirProduto(p)">Excluir</button></td></tr>}
+</tbody></table></div>
+@if(editProduto;as p){<form #pf="ngForm" (ngSubmit)="salvarProduto()" class="border rounded p-3"><h3>{{novoProduto?'Novo produto':'Editar produto'}}</h3>
+<div class="row g-3">
+<div class="col-md-3"><label for="pid" class="form-label">Código</label><input id="pid" type="number" class="form-control" name="id" [(ngModel)]="p.id" [readonly]="!novoProduto" min="1" step="1" required></div>
+<div class="col-md-9"><label for="pname" class="form-label">Nome</label><input id="pname" class="form-control" name="name" [(ngModel)]="p.name" maxlength="160" required></div>
+<div class="col-md-6"><label for="brand" class="form-label">Marca</label><input id="brand" class="form-control" name="brand" [(ngModel)]="p.brand" maxlength="100" required></div>
+<div class="col-md-6"><label for="cat" class="form-label">Categoria</label><select id="cat" class="form-select" name="cat" [(ngModel)]="p.category">@for(c of categorias;track c){<option>{{c}}</option>}</select></div>
+<div class="col-md-4"><label for="price" class="form-label">Preço (R$)</label><input id="price" class="form-control" type="number" min="0.01" step="0.01" name="price" [(ngModel)]="precoReais" required></div>
+<div class="col-md-4"><label for="stock" class="form-label">Estoque</label><input id="stock" class="form-control" type="number" min="0" max="1000000" step="1" name="stock" [(ngModel)]="p.stock" required></div>
+<div class="col-md-4"><label for="color" class="form-label">Cor</label><input id="color" class="form-control" name="color" [(ngModel)]="p.color" maxlength="60"></div>
+<div class="col-12"><label for="desc" class="form-label">Descrição</label><textarea id="desc" class="form-control" name="desc" [(ngModel)]="p.description" maxlength="1800" required></textarea></div>
+<div class="col-12"><label for="specs" class="form-label">Especificações (uma por linha, exemplo: Modelo: A5)</label><textarea id="specs" class="form-control" rows="5" name="specs" [(ngModel)]="specs"></textarea></div></div>
+<button class="btn btn-primary mt-3 me-2" [disabled]="pf.invalid || busy()">Salvar produto</button><button type="button" class="btn btn-outline-secondary mt-3" (click)="editProduto=null">Fechar</button></form>}}
+@if(tab==='pedidos'){
+<h2>{{perfil()?.admin?'Pedidos':'Meus pedidos'}}</h2>
+@if(!pedidos().length && !busy()){<p>Nenhum pedido encontrado.</p>}
+<div class="table-responsive"><table class="table"><thead><tr><th>Pedido</th><th>Data</th><th>Cliente</th><th>Total</th><th>Ações</th></tr></thead><tbody>
+@for(p of pedidos();track p.code){<tr><td>{{p.id}}</td><td>{{p.date|date:'dd/MM/yyyy HH:mm'}}</td><td>{{p.name}}</td><td>{{p.total/100|currency:'BRL'}}</td><td><button class="btn btn-sm btn-outline-dark me-2" [disabled]="busy()" (click)="pedido(p)">Ver / editar</button><button class="btn btn-sm btn-outline-danger" [disabled]="busy()" (click)="excluirPedido(p)">Excluir</button></td></tr>}
+</tbody></table></div>
+@if(editPedido;as p){<form #of="ngForm" (ngSubmit)="salvarPedido()" class="border rounded p-3"><h3>{{p.id}}</h3><p>Total registrado: {{p.total/100|currency:'BRL'}}. Ao salvar, o total será recalculado com os preços atuais.</p>
+<div class="row g-3">
+<div class="col-md-6"><label for="oname" class="form-label">Destinatário</label><input id="oname" class="form-control" name="name" [(ngModel)]="p.name" maxlength="80" required></div>
+<div class="col-md-6"><label for="oemail" class="form-label">E-mail de contato</label><input id="oemail" class="form-control" type="email" name="email" [(ngModel)]="p.email" maxlength="160" email required></div>
+<div class="col-md-4"><label for="cep" class="form-label">CEP</label><input id="cep" class="form-control" name="cep" [(ngModel)]="p.cep" pattern="[0-9]{5}-?[0-9]{3}" required></div>
+<div class="col-md-6"><label for="address" class="form-label">Endereço</label><input id="address" class="form-control" name="address" [(ngModel)]="p.address" maxlength="180" required></div>
+<div class="col-md-2"><label for="number" class="form-label">Número</label><input id="number" class="form-control" name="number" [(ngModel)]="p.number" maxlength="15" required></div>
+<div class="col-md-8"><label for="city" class="form-label">Cidade</label><input id="city" class="form-control" name="city" [(ngModel)]="p.city" maxlength="80" required></div>
+<div class="col-md-4"><label for="state" class="form-label">UF</label><select id="state" class="form-select" name="state" [(ngModel)]="p.state" required>@for(uf of estados;track uf){<option>{{uf}}</option>}</select></div></div>
+<h4 class="mt-4">Itens</h4>
+@for(l of p.lines;track $index;let i=$index){<div class="row g-2 align-items-end mb-3">
+<div class="col-md-7"><label [for]="'item'+i" class="form-label">Produto</label><select [id]="'item'+i" class="form-select" [name]="'item'+i" [(ngModel)]="l.id" required><option [ngValue]="0" disabled>Selecione</option>@for(prod of loja.produtos();track prod.id){<option [ngValue]="prod.id">{{prod.name}}</option>}</select></div>
+<div class="col-8 col-md-3"><label [for]="'qty'+i" class="form-label">Quantidade</label><input [id]="'qty'+i" class="form-control" type="number" [name]="'qty'+i" [(ngModel)]="l.qty" min="1" max="99" step="1" required></div>
+<div class="col-4 col-md-2"><button type="button" class="btn btn-outline-danger" (click)="p.lines.splice(i,1)">Remover</button></div></div>}
+<button type="button" class="btn btn-outline-dark me-2 mb-3" (click)="adicionarItem()">Adicionar item</button><br>
+<button class="btn btn-primary me-2" [disabled]="of.invalid || !p.lines.length || busy()">Salvar pedido</button><button type="button" class="btn btn-outline-secondary" (click)="editPedido=null">Fechar</button></form>}
+}
+}
+</section>
